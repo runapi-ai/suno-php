@@ -35,6 +35,7 @@ use RunApi\Suno\Resources\StitchAudio;
 use RunApi\Suno\Resources\StyleExpansions;
 use RunApi\Suno\Resources\TextToMusic;
 use RunApi\Suno\Resources\TextToSound;
+use RunApi\Suno\Resources\TextToSpeech;
 use RunApi\Suno\Resources\TimestampedLyrics;
 use RunApi\Suno\Resources\VisualizeMusic;
 use RunApi\Suno\Resources\Voices;
@@ -115,6 +116,7 @@ final class SunoClient extends BaseClient
      * Text to sound operations.
      */
     public readonly TextToSound $textToSound;
+    public readonly TextToSpeech $textToSpeech;
     /**
      * Generate persona operations.
      */
@@ -194,6 +196,7 @@ final class SunoClient extends BaseClient
         $this->replaceSection = ReplaceSection::fromHttp($this->http);
         $this->createMashup = CreateMashup::fromHttp($this->http);
         $this->textToSound = TextToSound::fromHttp($this->http);
+        $this->textToSpeech = TextToSpeech::fromHttp($this->http);
         $this->generatePersona = GeneratePersona::fromHttp($this->http);
         $this->boostStyle = BoostStyle::fromHttp($this->http);
         $this->voiceToValidationPhrase = VoiceToValidationPhrase::fromHttp($this->http);
