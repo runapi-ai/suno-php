@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.5.0](https://github.com/runapi-ai/suno-php/releases/tag/v0.5.0) - 2026-11-30
+
+### Added
+- Add Suno Speech generation from a description or an exact script with asynchronous task retrieval.
+
+
 ## [v0.4.0](https://github.com/runapi-ai/suno-php/releases/tag/v0.4.0) - 2026-09-30
 
 ### Changed

@@ -46,6 +46,37 @@ use RunApi\Suno\SunoClient;
 
 final class SunoClientTest extends TestCase
 {
+    public function testTextToSpeechCreateAndGet(): void
+    {
+        $transport = new QueueHttpClient([
+            new Response(200, [], '{"id":"speech-1","status":"processing"}'),
+            new Response(200, [], '{"id":"speech-1","status":"completed","audios":[{"id":"audio-1","audio_url":"https://file.runapi.ai/speech.mp3","duration":2.5}]}'),
+        ]);
+        $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
+        $created = $client->textToSpeech->create(['model' => 'suno-speech', 'custom_mode' => false, 'prompt' => 'A welcome message']);
+        $result = $client->textToSpeech->get($created->id);
+        self::assertSame('POST', $transport->requests[0]->getMethod());
+        self::assertSame('/api/v1/suno/text_to_speech', $transport->requests[0]->getUri()->getPath());
+        self::assertSame(['model' => 'suno-speech', 'custom_mode' => false, 'prompt' => 'A welcome message'], json_decode((string) $transport->requests[0]->getBody(), true));
+        self::assertSame('GET', $transport->requests[1]->getMethod());
+        self::assertSame('/api/v1/suno/text_to_speech/speech-1', $transport->requests[1]->getUri()->getPath());
+        self::assertSame('https://file.runapi.ai/speech.mp3', $result->toArray()['audios'][0]['audio_url']);
+        self::assertSame(2.5, $result->toArray()['audios'][0]['duration']);
+    }
+
+    public function testRawLogRetentionResponses(): void
+    {
+        $fixtures = dirname(__DIR__, 5).'/testdata/';
+        $music = json_decode(file_get_contents($fixtures.'raw-log-retention-music.json'), true, 512, JSON_THROW_ON_ERROR);
+        $lyrics = json_decode(file_get_contents($fixtures.'raw-log-retention-lyrics.json'), true, 512, JSON_THROW_ON_ERROR);
+        $retained = \RunApi\Suno\Models\CompletedAudioTaskResponse::fromArray($music);
+        self::assertSame('', $retained->toArray()['audios'][0]['id']);
+        self::assertSame('https://file.runapi.ai/retained-track', $retained->toArray()['audios'][0]['audio_url']);
+        $deleted = \RunApi\Suno\Models\LyricsTaskResponse::fromArray($lyrics);
+        self::assertSame([], $deleted->lyrics);
+        self::assertFalse($deleted->toArray()['payload_retained']);
+    }
+
     public function testExposesTypedResources(): void
     {
         $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: new QueueHttpClient([]), maxRetries: 0));
@@ -76,10 +107,10 @@ final class SunoClientTest extends TestCase
             new Response(200, [], '{"id":"samples","status":"processing"}'),
             new Response(200, [], '{"id":"inspiration","status":"processing"}')]);
         $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
-        $owned = ['model' => 'suno-v5', 'source_task_id' => 'source', 'audio_id' => 'audio'];
-        $samples = ['model' => 'suno-v5', 'audio_url' => 'https://file.runapi.ai/source.mp3', 'prompt' => 'Add a crisp handclap sample to the chorus', 'start_seconds' => 5, 'end_seconds' => 20];
+        $owned = ['model' => 'suno-v6', 'source_task_id' => 'source', 'audio_id' => 'audio'];
+        $samples = ['model' => 'suno-v6', 'audio_url' => 'https://file.runapi.ai/source.mp3', 'prompt' => 'Add a crisp handclap sample to the chorus', 'start_seconds' => 5, 'end_seconds' => 20];
         $inspiration = [
-            'model' => 'suno-v5',
+            'model' => 'suno-v6',
             'audio_urls' => ['https://file.runapi.ai/inspiration-one.mp3', 'https://file.runapi.ai/inspiration-two.mp3']];
 
         $client->stitchAudio->create($owned);
@@ -105,7 +136,7 @@ final class SunoClientTest extends TestCase
         $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
 
         self::assertSame('song_task', $client->textToMusic->create([
-            'model' => 'suno-v5.5',
+            'model' => 'suno-v6',
             'prompt' => 'A chill lo-fi beat',
             'vocal_mode' => 'auto_lyrics'])->id);
         self::assertSame('lyrics_task', $client->generateLyrics->create([
@@ -143,7 +174,7 @@ final class SunoClientTest extends TestCase
 
         self::assertSame('section_task', $client->replaceSection->create([
             'upload_url' => 'https://cdn.runapi.ai/public/samples/music.mp3',
-            'model' => 'suno-v5.5',
+            'model' => 'suno-v6',
             'lyrics' => 'solo',
             'full_lyrics' => '[Verse] solo',
             'tags' => 'rock',
@@ -154,7 +185,7 @@ final class SunoClientTest extends TestCase
         $body = json_decode((string) $transport->requests[0]->getBody(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('/api/v1/suno/replace_section', $transport->requests[0]->getUri()->getPath());
         self::assertSame('https://cdn.runapi.ai/public/samples/music.mp3', $body['upload_url']);
-        self::assertSame('suno-v5.5', $body['model']);
+        self::assertSame('suno-v6', $body['model']);
         self::assertArrayNotHasKey('task_id', $body);
         self::assertArrayNotHasKey('audio_id', $body);
     }
@@ -250,7 +281,7 @@ final class SunoClientTest extends TestCase
         $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
 
         $result = $client->textToMusic->run([
-            'model' => 'suno-v5.5',
+            'model' => 'suno-v6',
             'prompt' => 'A chill lo-fi beat',
             'vocal_mode' => 'auto_lyrics']);
 
@@ -493,7 +524,7 @@ final class SunoClientTest extends TestCase
             new Response(200, [], '{"id":"sample_task","status":"completed","audios":[{"id":"audio_1","audio_url":"https://file.runapi.ai/sample.mp3"}],"usage":{"cost":0.05}}')]);
         $client = new SunoClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
         $params = [
-            'model' => 'suno-v5.5',
+            'model' => 'suno-v6',
             'audio_url' => 'https://file.runapi.ai/source.mp3',
             'prompt' => 'Add a crisp handclap sample to the chorus',
             'start_seconds' => 5,

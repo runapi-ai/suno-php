@@ -23,7 +23,7 @@ use RunApi\Suno\SunoClient;
 $client = new SunoClient(); // reads RUNAPI_API_KEY
 
 $task = $client->textToMusic->create([
-    'model' => 'suno-v5.5',
+    'model' => 'suno-v6',
     'prompt' => 'A chill lo-fi beat with soft vocals',
     'vocal_mode' => 'auto_lyrics',
 ]);
@@ -31,7 +31,7 @@ $task = $client->textToMusic->create([
 $status = $client->textToMusic->get($task->id);
 
 $result = $client->textToMusic->run([
-    'model' => 'suno-v5.5',
+    'model' => 'suno-v6',
     'prompt' => 'A cinematic synthwave track with bright drums',
     'vocal_mode' => 'auto_lyrics',
 ]);
@@ -52,7 +52,7 @@ All SDK exceptions inherit from `RunApi\Core\Errors\RunApiException`, including 
 - Model page: https://runapi.ai/models/suno
 - SDK docs: https://runapi.ai/docs/resources/sdks
 - Product docs: https://runapi.ai/docs/api/suno/text-to-music
-- Pricing and rate limits: https://runapi.ai/models/suno/v4
+- Pricing and rate limits: https://runapi.ai/models/suno/v6
 - Full catalog: https://runapi.ai/models
 - GitHub repository: https://github.com/runapi-ai/suno-php
 - Multi-language SDK repository: https://github.com/runapi-ai/suno-sdk
